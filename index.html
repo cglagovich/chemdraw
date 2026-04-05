@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChemSketch — Open Source Chemical Structure Editor</title>
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+
+<!-- Top Toolbar -->
+<div id="toolbar">
+  <span class="app-title">⚗ ChemSketch</span>
+  <div class="tb-sep"></div>
+
+  <button class="tb-btn" id="btn-undo" title="Undo (Ctrl+Z)">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <path d="M3 7a5 5 0 1 1 .7 4.5"/><path d="M3 3v4h4"/>
+    </svg>
+    Undo
+  </button>
+  <button class="tb-btn" id="btn-redo" title="Redo (Ctrl+Y)">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <path d="M13 7a5 5 0 1 0-.7 4.5"/><path d="M13 3v4H9"/>
+    </svg>
+    Redo
+  </button>
+  <button class="tb-btn" id="btn-clear" title="Clear canvas">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <path d="M2 4h12M6 4V2h4v2M5 4l.5 10h5L11 4"/>
+    </svg>
+    Clear
+  </button>
+
+  <div class="tb-sep"></div>
+
+  <button class="tb-btn" id="btn-export-svg" title="Export SVG">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <path d="M8 10V2m-3 5 3 3 3-3"/><rect x="2" y="12" width="12" height="2" rx="1" fill="currentColor" stroke="none"/>
+    </svg>
+    SVG
+  </button>
+  <button class="tb-btn" id="btn-export-png" title="Export PNG">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <path d="M8 10V2m-3 5 3 3 3-3"/><rect x="2" y="12" width="12" height="2" rx="1" fill="currentColor" stroke="none"/>
+    </svg>
+    PNG
+  </button>
+
+  <div class="tb-sep"></div>
+  <button class="tb-btn" id="btn-theme" title="Toggle dark mode">🌙 Dark</button>
+  <div class="tb-sep"></div>
+
+  <div style="display:flex;align-items:center;gap:6px;margin-left:auto;">
+    <span style="font-size:11px;color:var(--text-muted);">SMILES:</span>
+    <div class="tb-smiles" id="smiles-display" title="Click to copy SMILES">—</div>
+  </div>
+</div>
+
+<!-- Main Workspace -->
+<div id="workspace">
+
+  <!-- Sidebar -->
+  <div id="sidebar">
+
+    <!-- Tools -->
+    <div class="panel-section">
+      <h3>Tools</h3>
+      <div class="tool-grid">
+        <button class="tool-btn active" data-tool="draw" title="Draw bonds (D)">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <line x1="4" y1="16" x2="16" y2="4"/>
+            <circle cx="4" cy="16" r="2" fill="currentColor" stroke="none"/>
+            <circle cx="16" cy="4" r="2" fill="currentColor" stroke="none"/>
+          </svg>
+          Draw
+        </button>
+        <button class="tool-btn" data-tool="select" title="Select & move (S)">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M5 3l12 7-6 1-3 6L5 3z"/>
+          </svg>
+          Select
+        </button>
+        <button class="tool-btn" data-tool="ring" title="Ring templates (R)">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <polygon points="10,3 17,6.5 17,13.5 10,17 3,13.5 3,6.5"/>
+          </svg>
+          Ring
+        </button>
+        <button class="tool-btn" data-tool="erase" title="Erase (E)">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M3 17l4-4L3 9l4-4h10v12H7z"/>
+          </svg>
+          Erase
+        </button>
+      </div>
+    </div>
+
+    <!-- Atoms / Elements -->
+    <div class="panel-section">
+      <h3>Atom (key: c n o s p h f)</h3>
+      <div class="elem-grid">
+        <button class="elem-btn active" data-el="C">C</button>
+        <button class="elem-btn" data-el="N">N</button>
+        <button class="elem-btn" data-el="O">O</button>
+        <button class="elem-btn" data-el="S">S</button>
+        <button class="elem-btn" data-el="P">P</button>
+        <button class="elem-btn" data-el="H">H</button>
+        <button class="elem-btn" data-el="F">F</button>
+        <button class="elem-btn" data-el="Cl">Cl</button>
+        <button class="elem-btn" data-el="Br">Br</button>
+        <button class="elem-btn" data-el="I">I</button>
+        <button class="elem-btn" data-el="B">B</button>
+        <button class="elem-btn" data-el="Si">Si</button>
+        <div class="custom-elem">
+          <input type="text" id="custom-el-input" placeholder="e.g. Fe" maxlength="3">
+          <button id="custom-el-btn">Set</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bond Type -->
+    <div class="panel-section">
+      <h3>Bond</h3>
+      <div class="bond-grid">
+        <button class="bond-btn active" data-order="1">
+          <div class="bond-icon"><span></span></div>
+          Single
+        </button>
+        <button class="bond-btn" data-order="2">
+          <div class="bond-icon"><span></span><span></span></div>
+          Double
+        </button>
+        <button class="bond-btn" data-order="3">
+          <div class="bond-icon"><span></span><span></span><span></span></div>
+          Triple
+        </button>
+        <button class="bond-btn" data-stereo="up">
+          <div class="bond-icon">
+            <svg width="22" height="10" viewBox="0 0 22 10">
+              <polygon points="1,5 21,1 21,9" fill="currentColor"/>
+            </svg>
+          </div>
+          Wedge
+        </button>
+        <button class="bond-btn" data-stereo="down">
+          <div class="bond-icon">
+            <svg width="22" height="10" viewBox="0 0 22 10">
+              <line x1="1" y1="5" x2="21" y2="2" stroke="currentColor" stroke-width="1.5"/>
+              <line x1="1" y1="5" x2="21" y2="4" stroke="currentColor" stroke-width="1.5"/>
+              <line x1="1" y1="5" x2="21" y2="6" stroke="currentColor" stroke-width="1.5"/>
+              <line x1="1" y1="5" x2="21" y2="8" stroke="currentColor" stroke-width="1.5"/>
+            </svg>
+          </div>
+          Dash
+        </button>
+        <button class="bond-btn" data-stereo="none" id="btn-stereo-none" style="display:none">
+          None
+        </button>
+      </div>
+    </div>
+
+    <!-- Ring Templates -->
+    <div class="panel-section">
+      <h3>Ring Templates</h3>
+      <div class="ring-grid">
+        <button class="ring-btn active" data-ring="6" data-aromatic="false" title="Cyclohexane">
+          <svg viewBox="-14 -14 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+            <polygon points="0,-12 10.4,-6 10.4,6 0,12 -10.4,6 -10.4,-6"/>
+          </svg>
+          Hex
+        </button>
+        <button class="ring-btn" data-ring="6" data-aromatic="true" title="Benzene">
+          <svg viewBox="-14 -14 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+            <polygon points="0,-12 10.4,-6 10.4,6 0,12 -10.4,6 -10.4,-6"/>
+            <circle cx="0" cy="0" r="7" stroke-dasharray="3,2.5"/>
+          </svg>
+          Benz
+        </button>
+        <button class="ring-btn" data-ring="5" data-aromatic="false" title="Cyclopentane">
+          <svg viewBox="-13 -13 26 26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+            <polygon points="0,-11 10.5,-3.4 6.5,9 -6.5,9 -10.5,-3.4"/>
+          </svg>
+          Pent
+        </button>
+        <button class="ring-btn" data-ring="5" data-aromatic="true" title="Cyclopentadiene">
+          <svg viewBox="-13 -13 26 26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+            <polygon points="0,-11 10.5,-3.4 6.5,9 -6.5,9 -10.5,-3.4"/>
+            <circle cx="0" cy="0" r="6" stroke-dasharray="2.5,2"/>
+          </svg>
+          Cp
+        </button>
+        <button class="ring-btn" data-ring="4" data-aromatic="false" title="Cyclobutane">
+          <svg viewBox="-12 -12 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+            <polygon points="-9,-9 9,-9 9,9 -9,9"/>
+          </svg>
+          But
+        </button>
+        <button class="ring-btn" data-ring="3" data-aromatic="false" title="Cyclopropane">
+          <svg viewBox="-12 -12 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+            <polygon points="0,-10 9,5 -9,5"/>
+          </svg>
+          Prop
+        </button>
+        <button class="ring-btn" data-ring="7" data-aromatic="false" title="Cycloheptane">
+          <svg viewBox="-14 -14 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+            <polygon points="0,-12 11.4,-3.7 7,10.4 -7,10.4 -11.4,-3.7"/>
+          </svg>
+          Hept
+        </button>
+        <button class="ring-btn" data-ring="8" data-aromatic="false" title="Cyclooctane">
+          <svg viewBox="-14 -14 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+            <polygon points="0,-12 8.5,-8.5 12,0 8.5,8.5 0,12 -8.5,8.5 -12,0 -8.5,-8.5"/>
+          </svg>
+          Oct
+        </button>
+        <button class="ring-btn" data-ring="6" data-aromatic="true" id="naph-btn" title="Naphthalene fuse">
+          <svg viewBox="-22 -12 44 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+            <polyline points="-21,6 -21,-6 -10.5,-12 0,-6 0,6 -10.5,12 -21,6"/>
+            <polyline points="0,-6 10.5,-12 21,-6 21,6 10.5,12 0,6"/>
+            <circle cx="-10.5" cy="0" r="5" stroke-dasharray="2.5,2"/>
+            <circle cx="10.5" cy="0" r="5" stroke-dasharray="2.5,2"/>
+          </svg>
+          Naph
+        </button>
+      </div>
+    </div>
+
+    <!-- Tips -->
+    <div class="panel-section" style="font-size:11px;color:var(--text-muted);line-height:1.6">
+      <h3>Tips</h3>
+      • Drag to draw bonds<br>
+      • Click bond to cycle order<br>
+      • Right-click to delete<br>
+      • Del key removes selection<br>
+      • Dbl-click bond: cycle order<br>
+      • Ctrl+Z / Ctrl+Y: undo/redo
+    </div>
+  </div>
+
+  <!-- Canvas -->
+  <div id="canvas-wrap">
+    <svg id="canvas" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+</div>
+
+<!-- Status Bar -->
+<div id="statusbar">
+  <span id="status-tool">Tool: Draw</span>
+  <span id="status-atoms">Atoms: 0</span>
+  <span id="status-bonds">Bonds: 0</span>
+  <span style="margin-left:auto;">ChemSketch — Open Source Chemical Structure Editor</span>
+</div>
+
+<!-- Context Menu -->
+<div id="ctx-menu">
+  <button id="ctx-change-el">Change element…</button>
+  <button id="ctx-delete">Delete</button>
+  <hr>
+  <button id="ctx-cycle-bond">Cycle bond order</button>
+</div>
+
+<script type="module">
+import { Editor } from './src/editor.js';
+
+// Boot
+const svg = document.getElementById('canvas');
+const editor = new Editor(svg);
+
+// Resize SVG to fill container
+function resize() {
+  const wrap = document.getElementById('canvas-wrap');
+  svg.setAttribute('width', wrap.clientWidth);
+  svg.setAttribute('height', wrap.clientHeight);
+  editor.render();
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ── Tool buttons ──
+document.querySelectorAll('.tool-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const tool = btn.dataset.tool;
+    editor.setTool(tool);
+    svg.className = 'tool-' + tool;
+    document.getElementById('status-tool').textContent = 'Tool: ' + btn.textContent.trim();
+  });
+});
+
+// Keyboard tool shortcuts
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const map = { d: 'draw', s: 'select', r: 'ring', e: 'erase' };
+  if (!e.ctrlKey && !e.metaKey && map[e.key]) {
+    document.querySelector(`[data-tool="${map[e.key]}"]`).click();
+  }
+});
+
+// ── Element buttons ──
+document.querySelectorAll('.elem-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.elem-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    editor.setElement(btn.dataset.el);
+    // Also switch to draw tool
+    document.querySelector('[data-tool="draw"]').click();
+  });
+});
+
+// Custom element
+document.getElementById('custom-el-btn').addEventListener('click', () => {
+  const el = document.getElementById('custom-el-input').value.trim();
+  if (!el) return;
+  document.querySelectorAll('.elem-btn').forEach(b => b.classList.remove('active'));
+  editor.setElement(el.charAt(0).toUpperCase() + el.slice(1).toLowerCase());
+  document.querySelector('[data-tool="draw"]').click();
+});
+document.getElementById('custom-el-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('custom-el-btn').click();
+});
+
+// Sync element change from keyboard shortcuts in editor
+svg.addEventListener('elementchange', e => {
+  document.querySelectorAll('.elem-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.el === e.detail);
+  });
+});
+
+// ── Bond buttons ──
+let currentStereo = 'none';
+document.querySelectorAll('.bond-btn[data-order]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.bond-btn[data-order]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    editor.setBondOrder(Number(btn.dataset.order));
+    currentStereo = 'none';
+    editor.bondStereo = 'none';
+    document.querySelector('[data-tool="draw"]').click();
+  });
+});
+document.querySelectorAll('.bond-btn[data-stereo]').forEach(btn => {
+  if (btn.id === 'btn-stereo-none') return;
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.bond-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentStereo = btn.dataset.stereo;
+    editor.bondStereo = currentStereo;
+    editor.setBondOrder(1);
+    document.querySelector('[data-tool="draw"]').click();
+  });
+});
+
+// ── Ring buttons ──
+document.querySelectorAll('.ring-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.ring-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    editor.setRing(Number(btn.dataset.ring), btn.dataset.aromatic === 'true');
+    document.querySelector('[data-tool="ring"]').click();
+  });
+});
+
+// ── Toolbar actions ──
+document.getElementById('btn-undo').addEventListener('click', () => editor.undo());
+document.getElementById('btn-redo').addEventListener('click', () => editor.redo());
+document.getElementById('btn-clear').addEventListener('click', () => {
+  if (editor.molecule.atoms.size === 0 || confirm('Clear canvas?')) editor.clear();
+});
+
+document.getElementById('btn-export-svg').addEventListener('click', () => {
+  const svgStr = editor.exportSVG();
+  const blob = new Blob([svgStr], { type: 'image/svg+xml' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'molecule.svg';
+  a.click();
+});
+
+document.getElementById('btn-export-png').addEventListener('click', () => {
+  const svgStr = editor.exportSVG();
+  const img = new Image();
+  const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  img.onload = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = svg.clientWidth * 2;
+    canvas.height = svg.clientHeight * 2;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(2, 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0);
+    URL.revokeObjectURL(url);
+    const a = document.createElement('a');
+    a.download = 'molecule.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  };
+  img.src = url;
+});
+
+// Dark mode
+let dark = false;
+document.getElementById('btn-theme').addEventListener('click', () => {
+  dark = !dark;
+  document.body.classList.toggle('dark', dark);
+  editor.setTheme(dark ? 'dark' : 'light');
+  document.getElementById('btn-theme').textContent = dark ? '☀️ Light' : '🌙 Dark';
+});
+
+// ── SMILES display ──
+function updateStatus() {
+  const m = editor.molecule;
+  document.getElementById('status-atoms').textContent = `Atoms: ${m.atoms.size}`;
+  document.getElementById('status-bonds').textContent = `Bonds: ${m.bonds.size}`;
+  try {
+    const smi = editor.exportSMILES();
+    document.getElementById('smiles-display').textContent = smi || '—';
+  } catch(e) {
+    document.getElementById('smiles-display').textContent = '—';
+  }
+}
+
+// Patch editor render to also update status
+const origRender = editor.render.bind(editor);
+editor.render = () => { origRender(); updateStatus(); };
+editor.render();
+
+// Copy SMILES on click
+document.getElementById('smiles-display').addEventListener('click', () => {
+  const txt = document.getElementById('smiles-display').textContent;
+  if (txt && txt !== '—') navigator.clipboard?.writeText(txt);
+});
+
+// ── Pre-drawn example: draw ethanol on load ──
+(function drawExample() {
+  const cx = Math.max(300, (svg.clientWidth || 800) / 2 - 60);
+  const cy = (svg.clientHeight || 600) / 2;
+  const m = editor.molecule;
+  const C1 = m.addAtom(cx, cy, 'C');
+  const C2 = m.addAtom(cx + 48, cy, 'C');
+  const O  = m.addAtom(cx + 72, cy - 41.6, 'O');
+  m.addBond(C1.id, C2.id, 1);
+  m.addBond(C2.id, O.id, 1);
+  editor['_saveHistory']();
+  editor.render();
+})();
+</script>
+</body>
+</html>
